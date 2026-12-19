@@ -296,16 +296,16 @@
     }
   }
 
-  /* 編集モーダル */
+  /* 編集モーダル（タブ式：スクロール不要） */
   #editor-modal {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.82);
+    background: rgba(0, 0, 0, 0.84);
     z-index: 50;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: 10px;
     touch-action: auto;
   }
   #editor-modal.open { display: flex; }
@@ -313,66 +313,103 @@
     background: #141926;
     border: 2px solid var(--accent);
     border-radius: 12px;
-    width: min(760px, 100%);
-    max-height: 88dvh;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    padding: 14px 16px 26px;
+    width: min(560px, 100%);
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 12px 14px;
     font-size: 13px;
   }
   .editor-card, .editor-card * {
     -webkit-user-select: auto;
     user-select: auto;
+    touch-action: auto;
   }
   .editor-card h2 {
-    margin: 0 0 10px;
-    font-size: 16px;
+    margin: 0 0 8px;
+    font-size: 15px;
     color: var(--accent);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
   }
-  .editor-grid {
+  /* タブバー */
+  .tab-bar {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
   }
-  @media (max-width: 600px) {
-    .editor-grid { grid-template-columns: 1fr; }
+  .tab-btn {
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
   }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  .tab-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
   .box {
     background: #1e2638;
     border: 1px solid #334155;
     border-radius: 8px;
-    padding: 10px;
+    padding: 10px 12px;
   }
   .box h3 { margin: 0 0 8px; font-size: 13px; color: #93c5fd; }
   .row {
-    margin-bottom: 8px;
+    margin-bottom: 9px;
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
+  .row:last-child { margin-bottom: 0; }
   .row label { font-size: 11px; color: #cbd5e1; }
   select, input[type="text"], input[type="range"] {
     width: 100%;
-    padding: 6px;
+    padding: 6px 8px;
     border-radius: 6px;
     border: 1px solid #475569;
     background: #0f172a;
     color: #fff;
     font-size: 12px;
   }
+  .editor-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #263147;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
   .btn-primary {
     background: var(--accent);
     color: #000;
     border: none;
     border-radius: 8px;
-    padding: 9px 16px;
+    padding: 9px 18px;
     font-weight: bold;
+    font-size: 13px;
     cursor: pointer;
+    width: 100%;
   }
   .btn-sub {
     background: #334155;
@@ -434,7 +471,7 @@
   </div>
 </div>
 
-<!-- 編集モーダル -->
+<!-- 編集モーダル（タブ切替） -->
 <div id="editor-modal">
   <div class="editor-card" id="editor-card">
     <h2>
@@ -442,94 +479,115 @@
       <button class="btn-sub" id="close-editor">✕ 閉じる</button>
     </h2>
 
-    <div class="box" style="margin-bottom:12px;">
-      <h3>ステージ＆背景</h3>
-      <div class="editor-grid">
-        <div class="row">
-          <label>ステージ（プリセット）</label>
-          <select id="ed-stage">
-            <option value="dojo">夕焼け道場</option>
-            <option value="volcano">灼熱火山</option>
-            <option value="coast">海岸遺跡</option>
-            <option value="neon">夜のネオン街</option>
-          </select>
-          <div class="status-note" id="stage-status">現在：プリセット背景</div>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="p1">1P</button>
+      <button class="tab-btn" data-tab="p2">2P (CPU)</button>
+      <button class="tab-btn" data-tab="stage">ステージ</button>
+      <button class="tab-btn" data-tab="cpu">設定</button>
+    </div>
+
+    <div class="tab-body">
+      <!-- 1Pタブ -->
+      <div class="tab-pane active" id="pane-p1">
+        <div class="box">
+          <h3>1P（あなた）</h3>
+          <div class="row"><label>名前</label><input type="text" id="ed-p1-name" value="FIGHTER"></div>
+          <div class="row">
+            <label>プリセット造形</label>
+            <select id="ed-p1-preset">
+              <option value="fighter">格闘家（道着）</option>
+              <option value="slime">スライム</option>
+              <option value="dragon">ドラゴン</option>
+              <option value="siren">セイレーン</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>写真・イラストから読み込む</label>
+            <input type="file" id="ed-p1-img" accept="image/*">
+            <label style="display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="ed-p1-trans" style="width:auto;" checked> 白背景を簡易透過
+            </label>
+            <button class="btn-sub" id="ed-p1-clear">画像をクリア</button>
+          </div>
+          <div class="row">
+            <label>サイズ倍率：<span id="ed-p1-scale-val">1.20</span></label>
+            <input type="range" id="ed-p1-scale" min="0.8" max="2.2" step="0.05" value="1.2">
+          </div>
         </div>
-        <div class="row">
-          <label>背景を写真・イラストから選ぶ</label>
-          <input type="file" id="ed-stage-img" accept="image/*">
-          <button class="btn-sub" id="ed-stage-clear">背景写真をクリア（プリセットに戻す）</button>
+      </div>
+
+      <!-- 2Pタブ -->
+      <div class="tab-pane" id="pane-p2">
+        <div class="box">
+          <h3>2P（CPU）</h3>
+          <div class="row"><label>名前</label><input type="text" id="ed-p2-name" value="DRAGON"></div>
+          <div class="row">
+            <label>プリセット造形</label>
+            <select id="ed-p2-preset">
+              <option value="fighter">格闘家（道着）</option>
+              <option value="slime">スライム</option>
+              <option value="dragon" selected>ドラゴン</option>
+              <option value="siren">セイレーン</option>
+            </select>
+          </div>
+          <div class="row">
+            <label>写真・イラストから読み込む</label>
+            <input type="file" id="ed-p2-img" accept="image/*">
+            <label style="display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="ed-p2-trans" style="width:auto;" checked> 白背景を簡易透過
+            </label>
+            <button class="btn-sub" id="ed-p2-clear">画像をクリア</button>
+          </div>
+          <div class="row">
+            <label>サイズ倍率：<span id="ed-p2-scale-val">1.30</span></label>
+            <input type="range" id="ed-p2-scale" min="0.8" max="2.2" step="0.05" value="1.3">
+          </div>
+        </div>
+      </div>
+
+      <!-- ステージタブ -->
+      <div class="tab-pane" id="pane-stage">
+        <div class="box">
+          <h3>ステージ＆背景</h3>
+          <div class="row">
+            <label>ステージ（プリセット）</label>
+            <select id="ed-stage">
+              <option value="dojo">夕焼け道場</option>
+              <option value="volcano">灼熱火山</option>
+              <option value="coast">海岸遺跡</option>
+              <option value="neon">夜のネオン街</option>
+            </select>
+            <div class="status-note" id="stage-status">現在：プリセット背景</div>
+          </div>
+          <div class="row">
+            <label>背景を写真・イラストから選ぶ</label>
+            <input type="file" id="ed-stage-img" accept="image/*">
+            <button class="btn-sub" id="ed-stage-clear">背景写真をクリア（プリセットに戻す）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 設定タブ -->
+      <div class="tab-pane" id="pane-cpu">
+        <div class="box">
+          <h3>対戦設定</h3>
+          <div class="row">
+            <label>CPUの強さ</label>
+            <select id="ed-cpu">
+              <option value="easy">弱（練習用）</option>
+              <option value="normal" selected>普通</option>
+              <option value="hard">強（歯ごたえあり）</option>
+            </select>
+          </div>
+          <div class="row" style="font-size:11px; color:#94a3b8; line-height:1.5;">
+            PC操作：矢印/WASD + J(P) K(K) L(G) U(必殺)<br>
+            コマンド：↓↘→+P で波動拳
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="editor-grid">
-      <div class="box">
-        <h3>1P（あなた）</h3>
-        <div class="row"><label>名前</label><input type="text" id="ed-p1-name" value="FIGHTER"></div>
-        <div class="row">
-          <label>プリセット造形</label>
-          <select id="ed-p1-preset">
-            <option value="fighter">格闘家（道着）</option>
-            <option value="slime">スライム</option>
-            <option value="dragon">ドラゴン</option>
-            <option value="siren">セイレーン</option>
-          </select>
-        </div>
-        <div class="row">
-          <label>写真・イラストから読み込む</label>
-          <input type="file" id="ed-p1-img" accept="image/*">
-          <label style="display:flex;align-items:center;gap:6px;">
-            <input type="checkbox" id="ed-p1-trans" style="width:auto;" checked> 白背景を簡易透過
-          </label>
-          <button class="btn-sub" id="ed-p1-clear">画像をクリア</button>
-        </div>
-        <div class="row">
-          <label>サイズ倍率：<span id="ed-p1-scale-val">1.20</span></label>
-          <input type="range" id="ed-p1-scale" min="0.8" max="2.2" step="0.05" value="1.2">
-        </div>
-      </div>
-
-      <div class="box">
-        <h3>2P（CPU）</h3>
-        <div class="row"><label>名前</label><input type="text" id="ed-p2-name" value="DRAGON"></div>
-        <div class="row">
-          <label>プリセット造形</label>
-          <select id="ed-p2-preset">
-            <option value="fighter">格闘家（道着）</option>
-            <option value="slime">スライム</option>
-            <option value="dragon" selected>ドラゴン</option>
-            <option value="siren">セイレーン</option>
-          </select>
-        </div>
-        <div class="row">
-          <label>写真・イラストから読み込む</label>
-          <input type="file" id="ed-p2-img" accept="image/*">
-          <label style="display:flex;align-items:center;gap:6px;">
-            <input type="checkbox" id="ed-p2-trans" style="width:auto;" checked> 白背景を簡易透過
-          </label>
-          <button class="btn-sub" id="ed-p2-clear">画像をクリア</button>
-        </div>
-        <div class="row">
-          <label>サイズ倍率：<span id="ed-p2-scale-val">1.30</span></label>
-          <input type="range" id="ed-p2-scale" min="0.8" max="2.2" step="0.05" value="1.3">
-        </div>
-      </div>
-    </div>
-
-    <div class="box" style="margin-top:12px;">
-      <div class="row">
-        <label>CPUの強さ</label>
-        <select id="ed-cpu">
-          <option value="easy">弱（練習用）</option>
-          <option value="normal" selected>普通</option>
-          <option value="hard">強（歯ごたえあり）</option>
-        </select>
-      </div>
-    </div>
-
-    <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <span style="font-size:11px; color:#94a3b8;">※PC操作: 矢印/WASD + J(P) K(K) L(G) U(必殺) / ↓↘→+Pで波動拳</span>
+    <div class="editor-footer">
       <button class="btn-primary" id="apply-editor">反映して試合開始</button>
     </div>
   </div>
@@ -1141,11 +1199,16 @@ window.addEventListener('keyup', e => {
   if (e.key === 'u' || e.key === 'v') input.s = false;
 });
 
-const modal = document.getElementById('editor-modal');
-const editorCard = document.getElementById('editor-card');
-editorCard.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
-editorCard.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+/* タブ切替 */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + target));
+  };
+});
 
+const modal = document.getElementById('editor-modal');
 function updateStageStatus() {
   const el = document.getElementById('stage-status');
   el.textContent = config.stageImg ? '現在：写真背景を使用中' : '現在：プリセット背景';
@@ -1171,7 +1234,6 @@ function syncEditorFromConfig() {
 
 document.getElementById('open-editor').onclick = () => {
   syncEditorFromConfig();
-  editorCard.scrollTop = 0;
   modal.classList.add('open');
 };
 document.getElementById('close-editor').onclick = () => modal.classList.remove('open');
