@@ -306,6 +306,7 @@
     align-items: center;
     justify-content: center;
     padding: 12px;
+    touch-action: auto;
   }
   #editor-modal.open { display: flex; }
   .editor-card {
@@ -313,10 +314,17 @@
     border: 2px solid var(--accent);
     border-radius: 12px;
     width: min(760px, 100%);
-    max-height: 92dvh;
+    max-height: 88dvh;
     overflow-y: auto;
-    padding: 14px 16px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 14px 16px 26px;
     font-size: 13px;
+  }
+  .editor-card, .editor-card * {
+    -webkit-user-select: auto;
+    user-select: auto;
   }
   .editor-card h2 {
     margin: 0 0 10px;
@@ -362,7 +370,7 @@
     color: #000;
     border: none;
     border-radius: 8px;
-    padding: 8px 14px;
+    padding: 9px 16px;
     font-weight: bold;
     cursor: pointer;
   }
@@ -371,9 +379,14 @@
     color: #fff;
     border: none;
     border-radius: 6px;
-    padding: 5px 10px;
+    padding: 6px 10px;
     font-size: 11px;
     cursor: pointer;
+  }
+  .status-note {
+    font-size: 11px;
+    color: #fde047;
+    margin-top: 2px;
   }
 </style>
 </head>
@@ -423,11 +436,33 @@
 
 <!-- 編集モーダル -->
 <div id="editor-modal">
-  <div class="editor-card">
+  <div class="editor-card" id="editor-card">
     <h2>
       <span>キャラ＆ステージ編集</span>
       <button class="btn-sub" id="close-editor">✕ 閉じる</button>
     </h2>
+
+    <div class="box" style="margin-bottom:12px;">
+      <h3>ステージ＆背景</h3>
+      <div class="editor-grid">
+        <div class="row">
+          <label>ステージ（プリセット）</label>
+          <select id="ed-stage">
+            <option value="dojo">夕焼け道場</option>
+            <option value="volcano">灼熱火山</option>
+            <option value="coast">海岸遺跡</option>
+            <option value="neon">夜のネオン街</option>
+          </select>
+          <div class="status-note" id="stage-status">現在：プリセット背景</div>
+        </div>
+        <div class="row">
+          <label>背景を写真・イラストから選ぶ</label>
+          <input type="file" id="ed-stage-img" accept="image/*">
+          <button class="btn-sub" id="ed-stage-clear">背景写真をクリア（プリセットに戻す）</button>
+        </div>
+      </div>
+    </div>
+
     <div class="editor-grid">
       <div class="box">
         <h3>1P（あなた）</h3>
@@ -483,31 +518,17 @@
     </div>
 
     <div class="box" style="margin-top:12px;">
-      <div class="editor-grid">
-        <div class="row">
-          <label>ステージ（プリセット）</label>
-          <select id="ed-stage">
-            <option value="dojo">夕焼け道場</option>
-            <option value="volcano">灼熱火山</option>
-            <option value="coast">海岸遺跡</option>
-            <option value="neon">夜のネオン街</option>
-          </select>
-          <label style="margin-top:4px;">背景を写真・イラストから選ぶ</label>
-          <input type="file" id="ed-stage-img" accept="image/*">
-          <button class="btn-sub" id="ed-stage-clear">背景写真をクリア</button>
-        </div>
-        <div class="row">
-          <label>CPUの強さ</label>
-          <select id="ed-cpu">
-            <option value="easy">弱（練習用）</option>
-            <option value="normal" selected>普通</option>
-            <option value="hard">強（歯ごたえあり）</option>
-          </select>
-        </div>
+      <div class="row">
+        <label>CPUの強さ</label>
+        <select id="ed-cpu">
+          <option value="easy">弱（練習用）</option>
+          <option value="normal" selected>普通</option>
+          <option value="hard">強（歯ごたえあり）</option>
+        </select>
       </div>
     </div>
 
-    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+    <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <span style="font-size:11px; color:#94a3b8;">※PC操作: 矢印/WASD + J(P) K(K) L(G) U(必殺) / ↓↘→+Pで波動拳</span>
       <button class="btn-primary" id="apply-editor">反映して試合開始</button>
     </div>
@@ -985,7 +1006,7 @@ function drawFighter(f, cfg) {
   if (f.hurtTimer > 0 && Math.floor(f.animTime * 30) % 2 === 0) ctx.globalAlpha = 0.6;
 
   if (cfg.img) {
-    const h = 165, w = (cfg.img.width / cfg.img.height) * h;
+    const h = 190, w = (cfg.img.width / cfg.img.height) * h;
     ctx.drawImage(cfg.img, -w / 2 + lunge * 0.6, -h + bob, w, h);
     ctx.restore();
     return;
@@ -1121,6 +1142,15 @@ window.addEventListener('keyup', e => {
 });
 
 const modal = document.getElementById('editor-modal');
+const editorCard = document.getElementById('editor-card');
+editorCard.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+editorCard.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+
+function updateStageStatus() {
+  const el = document.getElementById('stage-status');
+  el.textContent = config.stageImg ? '現在：写真背景を使用中' : '現在：プリセット背景';
+}
+
 function syncEditorFromConfig() {
   document.getElementById('ed-p1-name').value = config.p1.name;
   document.getElementById('ed-p1-preset').value = config.p1.preset;
@@ -1136,17 +1166,33 @@ function syncEditorFromConfig() {
 
   document.getElementById('ed-stage').value = config.stage;
   document.getElementById('ed-cpu').value = config.cpuLevel;
+  updateStageStatus();
 }
 
-document.getElementById('open-editor').onclick = () => { syncEditorFromConfig(); modal.classList.add('open'); };
+document.getElementById('open-editor').onclick = () => {
+  syncEditorFromConfig();
+  editorCard.scrollTop = 0;
+  modal.classList.add('open');
+};
 document.getElementById('close-editor').onclick = () => modal.classList.remove('open');
 document.getElementById('restart-btn').onclick = () => resetRound(true);
 
 document.getElementById('ed-p1-scale').oninput = e => {
-  document.getElementById('ed-p1-scale-val').textContent = parseFloat(e.target.value).toFixed(2);
+  const v = parseFloat(e.target.value);
+  document.getElementById('ed-p1-scale-val').textContent = v.toFixed(2);
+  config.p1.scale = v;
 };
 document.getElementById('ed-p2-scale').oninput = e => {
-  document.getElementById('ed-p2-scale-val').textContent = parseFloat(e.target.value).toFixed(2);
+  const v = parseFloat(e.target.value);
+  document.getElementById('ed-p2-scale-val').textContent = v.toFixed(2);
+  config.p2.scale = v;
+};
+
+document.getElementById('ed-stage').onchange = e => {
+  config.stage = e.target.value;
+  config.stageImg = null;
+  document.getElementById('ed-stage-img').value = '';
+  updateStageStatus();
 };
 
 document.getElementById('ed-p1-img').onchange = e => {
@@ -1178,9 +1224,16 @@ document.getElementById('ed-p2-clear').onclick = () => { config.p2.img = null; c
 document.getElementById('ed-stage-img').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
-  loadStageImage(file, img => config.stageImg = img);
+  loadStageImage(file, img => {
+    config.stageImg = img;
+    updateStageStatus();
+  });
 };
-document.getElementById('ed-stage-clear').onclick = () => { config.stageImg = null; document.getElementById('ed-stage-img').value = ''; };
+document.getElementById('ed-stage-clear').onclick = () => {
+  config.stageImg = null;
+  document.getElementById('ed-stage-img').value = '';
+  updateStageStatus();
+};
 
 document.getElementById('apply-editor').onclick = () => {
   config.p1.name = document.getElementById('ed-p1-name').value.trim() || 'FIGHTER';
