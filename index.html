@@ -27,11 +27,12 @@
     color: #fff;
     font-family: 'Courier New', monospace, sans-serif;
   }
-  /* 全体レイアウト：左コントローラー | 中央フィールド | 右コントローラー */
+  /* 横画面：左コントローラー | 中央フィールド | 右コントローラー */
   #shell {
     width: 100%;
     height: 100dvh;
     display: flex;
+    flex-direction: row;
     align-items: stretch;
     justify-content: space-between;
     padding: env(safe-area-inset-top, 4px) env(safe-area-inset-right, 6px) env(safe-area-inset-bottom, 4px) env(safe-area-inset-left, 6px);
@@ -63,6 +64,7 @@
   #game-wrap {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     position: relative;
     display: flex;
     align-items: center;
@@ -131,7 +133,7 @@
   }
   .wins { font-size: 11px; color: #ffe600; }
 
-  /* 右サイド上部のメニューボタン */
+  /* メニューボタン */
   .top-actions {
     position: absolute;
     top: 8px;
@@ -237,6 +239,57 @@
   #btn-g { background: #059669; }
   #btn-s { background: #d97706; }
 
+  /* 縦画面：上にフィールド、下に左右コントローラーを横並び */
+  @media (orientation: portrait) {
+    #shell {
+      flex-wrap: wrap;
+      align-content: space-between;
+      gap: 8px;
+    }
+    #game-wrap {
+      order: 1;
+      flex: 0 0 100%;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      max-height: 54dvh;
+    }
+    .panel-move {
+      order: 2;
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      height: auto;
+      min-height: 190px;
+    }
+    .panel-action {
+      order: 3;
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      height: auto;
+      min-height: 190px;
+      justify-content: flex-end;
+      padding-bottom: 14px;
+    }
+    .panel-action .top-actions {
+      top: 8px;
+      left: 10px;
+      right: 10px;
+    }
+    .panel-action .action-zone {
+      margin-top: 34px;
+      grid-template-columns: repeat(2, 62px);
+      grid-template-rows: repeat(2, 62px);
+      gap: 10px;
+    }
+    .panel-move .dpad-zone {
+      width: 146px;
+      height: 146px;
+      margin-top: 14px;
+    }
+  }
+
   /* 編集モーダル */
   #editor-modal {
     position: fixed;
@@ -271,6 +324,9 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .editor-grid { grid-template-columns: 1fr; }
   }
   .box {
     background: #1e2638;
@@ -313,35 +369,13 @@
     font-size: 11px;
     cursor: pointer;
   }
-  /* 縦持ち警告 */
-  #rotate-hint {
-    position: fixed;
-    inset: 0;
-    background: rgba(11,13,20,0.96);
-    z-index: 100;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20px;
-  }
-  @media (orientation: portrait) and (max-width: 700px) {
-    #rotate-hint { display: flex; }
-  }
 </style>
 </head>
 <body>
 
-<div id="rotate-hint">
-  <div style="font-size:48px; margin-bottom:12px;">📱↻</div>
-  <div style="font-size:18px; font-weight:bold; color:#ffcc00;">スマホを横画面にしてください</div>
-  <p style="font-size:13px; color:#cbd5e1;">左右コントローラーと中央フィールドで快適に遊べます</p>
-</div>
-
 <div id="shell">
-  <!-- 左コントローラー -->
-  <div class="side-panel">
+  <!-- 左コントローラー（縦画面では左下） -->
+  <div class="side-panel panel-move">
     <div class="side-label">MOVE</div>
     <div class="dpad-zone" id="dpad">
       <div class="dpad-cross"></div>
@@ -349,7 +383,7 @@
     </div>
   </div>
 
-  <!-- 中央ゲームフィールド -->
+  <!-- 中央ゲームフィールド（縦画面では上段全幅） -->
   <div id="game-wrap">
     <canvas id="game" width="960" height="540"></canvas>
     <div class="hud">
@@ -366,8 +400,8 @@
     <div id="banner"></div>
   </div>
 
-  <!-- 右コントローラー -->
-  <div class="side-panel">
+  <!-- 右コントローラー（縦画面では右下） -->
+  <div class="side-panel panel-action">
     <div class="top-actions">
       <button class="mini-btn" id="open-editor">✏️ 編集</button>
       <button class="mini-btn" id="restart-btn">↻</button>
@@ -458,7 +492,7 @@
       </div>
     </div>
 
-    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <span style="font-size:11px; color:#94a3b8;">※PC操作: 矢印/WASD + J(P) K(K) L(G) U(必殺) / ↓↘→+Pで波動拳</span>
       <button class="btn-primary" id="apply-editor">反映して試合開始</button>
     </div>
